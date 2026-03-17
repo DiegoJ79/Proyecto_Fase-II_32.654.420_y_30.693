@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Cafetín Central</title>
+
+<style>
+
+/* estilos generales de la pagina */
+body {
+    font-family: Arial, sans-serif;
+    margin: 0px;
+    background-color: #f2f2f2;
+}
+
+/* encabezado */
+header {
+    background-color: #1714c2;
+    color: white;
+    padding: 15px;
+    text-align: center;
+}
+
+.hidden {
+    display: none;
+}
+
+/* caja de login */
+.login-box {
+    background-color: white;
+    width: 320px;
+    margin-top: 80px;
+    margin-left: auto;
+    margin-right: auto;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0px 0px 10px rgba(0,0,0,0.2);
+}
+
+input {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 10px;
+}
+
+/* boton normal */
+button {
+    padding: 8px 12px;
+    background-color: #1c1fd4;
+    color: white;
+    border: none;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+button:hover {
+    background-color: #090c97;
+}
+
+/* boton de salir */
+.logout {
+    float: right;
+    background-color: red;
+}
+
+/* catalogo de productos */
+.catalogo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 15px;
+}
+
+.producto {
+    background-color: white;
+    padding: 10px;
+    border-radius: 6px;
+    box-shadow: 0px 0px 5px rgba(0,0,0,0.2);
+    text-align: center;
+}
+
+.producto img {
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+/* secciones internas */
+.seccion {
+    margin-top: 30px;
+    background-color: white;
+    padding: 15px;
+    border-radius: 6px;
+}
+
+.container {
+    padding: 20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Cafetín Central</h1>
+</header>
+
+<!-- pantalla de inicio de sesion -->
+<div id="loginSection" class="login-box">
+
+    <h3>Iniciar Sesión</h3>
+
+    <input type="text" id="usuario" placeholder="Usuario">
+    <input type="password" id="password" placeholder="Contraseña">
+
+    <button onclick="login()">Ingresar</button>
+
+    <p id="mensaje" style="color: red;"></p>
+
+    <p style="font-size: 12px; color: gray;">
+        ClienteUCV / Central_123<br>
+        caja_01 / Cajero#123<br>
+        adminRoot / cafetinAdmin
+    </p>
+
+</div>
+
+<div id="clienteSection" class="container hidden">
+
+    <button class="logout" onclick="logout()">Cerrar Sesión</button>
+
+    <h2>Módulo Clientela</h2>
+
+    <h3>Catálogo</h3>
+
+    <div id="catalogo" class="catalogo"></div>
+
+    <div class="seccion">
+        <h3>Carrito (<span id="contador">0</span>)</h3>
+        <ul id="listaCarrito"></ul>
+        <h4>Subtotal: $<span id="subtotal">0.00</span></h4>
+        <br>
+     <button onclick="comprarCliente()">Comprar</button>
+     <p id="mensajeCompra" style="color:green;"></p>
+    </div>
+
+    <div class="seccion">
+        <h3>Puntos de Lealtad</h3>
+        <p id="puntosLealtad">Tienes 150 puntos</p>
+    </div>
+
+    <div class="seccion">
+        <h3>Historial de Compras</h3>
+        <ul id="historialCompras"></ul>
+    </div>
+
+</div>
+
+<!-- seccion de caja -->
+<div id="cajaSection" class="container hidden">
+
+    <button class="logout" onclick="logout()">Cerrar Sesión</button>
+
+    <h2>Módulo Personal de Caja</h2>
+
+    <div id="ventaProductos"></div>
+
+    <h3>Total: $<span id="totalCaja">0.00</span></h3>
+
+    <button onclick="emitirRecibo()">Finalizar Venta</button>
+
+    <p id="mensajeCaja" style="color: green;"></p>
+
+    <div class="seccion">
+        <h3>Historial de Ventas</h3>
+        <ul id="historialCaja"></ul>
+    </div>
+
+    <div class="seccion">
+        <h3>Simulación de Pedido</h3>
+        <p>Agrega productos desde arriba y verás el listado aquí:</p>
+        <ul id="pedidoLista"></ul>
+        <h4>Total del Pedido: $<span id="totalPedido">0.00</span></h4>
+    </div>
+
+</div>
+
+<!-- seccion de administrador -->
+<div id="adminSection" class="container hidden">
+
+    <button class="logout" onclick="logout()">Cerrar Sesión</button>
+
+    <h2>Módulo Administración</h2>
+
+    <div class="seccion">
+        <h3>Gestión de Productos</h3>
+        <ul id="listaAdmin"></ul>
+    </div>
+
+    <div class="seccion">
+
+        <h3>Añadir Nuevo Producto</h3>
+
+        Nombre:
+        <input type="text" id="nuevoNombre">
+
+        Precio:
+        <input type="number" id="nuevoPrecio">
+
+        Stock:
+        <input type="number" id="nuevoStock">
+
+        Imagen:
+        <input type="file" id="nuevaImagen" accept="image/*">
+
+        <br><br>
+
+        <button onclick="agregarProducto()">Añadir Producto</button>
+
+        <p id="mensajeAdmin" style="color: green;"></p>
+
+    </div>
+
+</div>
+
+
+<script>
+
+// lista de usuarios del sistema
+var usuarios = [
+    {usuario: "ClienteUCV", password: "Central_123", rol: "cliente"},
+    {usuario: "caja_01",    password: "Cajero#123",  rol: "caja"},
+    {usuario: "adminRoot",  password: "cafetinAdmin", rol: "admin"}
+];
+
+// productos disponibles en el cafetín
+var productos = JSON.parse(localStorage.getItem("productos")) || [
+    {id: 1, nombre: "Empanada", precio: 2.5, stock: 10, imagen: "imagenes/empanadas.jfif"},
+    {id: 2, nombre: "Café", precio: 1.5, stock: 15, imagen: "imagenes/cafe.jfif"},
+    {id: 3, nombre: "Jugo Natural", precio: 3, stock: 8, imagen: "imagenes/jugos.jfif"}
+];
+
+var historialCliente = JSON.parse(localStorage.getItem("historialCliente")) || [];
+
+// carritos y datos de sesión
+var carrito = [];
+var carritoCaja = [];
+var historialCliente = [];
+var historialCaja = JSON.parse(localStorage.getItem("historialCaja")) || [];
+var puntosCliente = 150;
+
+function guardarDatos(){
+    localStorage.setItem("productos", JSON.stringify(productos));
+    localStorage.setItem("historialCliente", JSON.stringify(historialCliente));
+    localStorage.setItem("historialCaja", JSON.stringify(historialCaja));
+}
+
+// funcion para iniciar sesion
+function login() {
+
+    var user = document.getElementById("usuario").value;
+    var pass = document.getElementById("password").value;
+    var mensaje = document.getElementById("mensaje");
+
+    var encontrado = null;
+
+    // buscar el usuario en la lista
+    for (var i = 0; i < usuarios.length; i++) {
+        if (usuarios[i].usuario === user && usuarios[i].password === pass) {
+            encontrado = usuarios[i];
+        }
+    }
+
+    if (encontrado != null) {
+
+        // ocultar el login
+        document.getElementById("loginSection").classList.add("hidden");
+
+        // mostrar la pantalla segun el rol
+        if (encontrado.rol === "cliente") {
+            document.getElementById("clienteSection").classList.remove("hidden");
+            mostrarCatalogo();
+        }
+
+        if (encontrado.rol === "caja") {
+            document.getElementById("cajaSection").classList.remove("hidden");
+            actualizarCaja();
+        }
+
+        if (encontrado.rol === "admin") {
+            document.getElementById("adminSection").classList.remove("hidden");
+            mostrarAdmin();
+        }
+
+    } else {
+        // credenciales incorrectas
+        mensaje.textContent = "Credenciales incorrectas.";
+    }
+
+}
+
+// cerrar sesion recargando la pagina
+function logout() {
+    location.reload();
+}
+
+
+function mostrarCatalogo() {
+
+    var catalogo = document.getElementById("catalogo");
+    catalogo.innerHTML = "";
+
+    for (var i = 0; i < productos.length; i++) {
+
+        var p = productos[i];
+        var botonTexto = "Añadir";
+        var desactivado = "";
+
+        if (p.stock === 0) {
+            botonTexto = "Sin Stock";
+            desactivado = "disabled";
+        }
+
+        catalogo.innerHTML += '<div class="producto">'
+            + '<img src="' + p.imagen + '">'
+            + '<h4>' + p.nombre + '</h4>'
+            + '<p>Precio: $' + p.precio + '</p>'
+            + '<p><strong>Stock:</strong> ' + p.stock + '</p>'
+            + '<button onclick="agregarCarrito(' + p.id + ')" ' + desactivado + '>' + botonTexto + '</button>'
+            + '</div>';
+    }
+
+}
+
+function agregarCarrito(id) {
+
+    var producto = null;
+
+    for (var i = 0; i < productos.length; i++) {
+        if (productos[i].id === id) {
+            producto = productos[i];
+        }
+    }
+
+    if (producto != null && producto.stock > 0) {
+        producto.stock--;
+        carrito.push(producto);
+        guardarDatos();
+        actualizarCarrito();
+        mostrarCatalogo();
+    }
+
+}
+
+function actualizarCarrito() {
+
+    var lista = document.getElementById("listaCarrito");
+    var contador = document.getElementById("contador");
+    var subtotalElemento = document.getElementById("subtotal");
+    var historial = document.getElementById("historialCompras");
+
+    lista.innerHTML = "";
+    var subtotal = 0;
+
+    for (var i = 0; i < carrito.length; i++) {
+        lista.innerHTML += '<li>' + carrito[i].nombre + ' - $' + carrito[i].precio
+            + ' <button onclick="quitarDelCarrito(' + i + ')" style="background: red;">X</button></li>';
+        subtotal = subtotal + carrito[i].precio;
+    }
+
+    contador.textContent = carrito.length;
+    subtotalElemento.textContent = subtotal.toFixed(2);
+
+    // actualizar historial de compras
+    historial.innerHTML = "";
+
+for (var j = 0; j < historialCliente.length; j++) {
+
+    var compra = historialCliente[j];
+
+    historial.innerHTML += "<li>"
+        + "<strong>" + compra.fecha + "</strong><br>"
+        + compra.productos.join(", ")
+        + " | Total: $" + compra.total.toFixed(2)
+        + "</li>";
+}
+
+    // mostrar los puntos actuales
+    document.getElementById("puntosLealtad").textContent = "Tienes " + puntosCliente + " puntos";
+
+}
+
+function quitarDelCarrito(index) {
+
+    var producto = carrito[index];
+    producto.stock++;
+
+    carrito.splice(index, 1);
+
+    actualizarCarrito();
+    mostrarCatalogo();
+
+}
+
+function comprarCliente(){
+
+    if(carrito.length === 0){
+        return;
+    }
+
+    var compra = {
+        fecha: new Date().toLocaleString(),
+        productos: [],
+        total: 0
+    };
+
+    for(var i=0;i<carrito.length;i++){
+        compra.productos.push(carrito[i].nombre);
+        compra.total += carrito[i].precio;
+    }
+
+    historialCliente.push(compra);
+
+    // sumar puntos de lealtad
+    puntosCliente += Math.floor(compra.total * 5);
+
+    document.getElementById("mensajeCompra").textContent =
+        "Compra realizada con éxito";
+
+    carrito = [];
+
+    guardarDatos();
+    actualizarCarrito();
+}
+
+// ========================
+// FUNCIONES DE CAJA
+// ========================
+
+function actualizarCaja() {
+
+    var cont = document.getElementById("ventaProductos");
+    var historial = document.getElementById("historialCaja");
+    var pedidoLista = document.getElementById("pedidoLista");
+    var total = 0;
+
+    cont.innerHTML = "";
+
+    // mostrar todos los productos con boton agregar
+    for (var i = 0; i < productos.length; i++) {
+        var p = productos[i];
+        var des = p.stock === 0 ? "disabled" : "";
+        cont.innerHTML += '<p>' + p.nombre + ' - $' + p.precio + ' (Stock: ' + p.stock + ')'
+            + ' <button onclick="agregarCaja(' + p.id + ')" ' + des + '>Agregar</button></p>';
+    }
+
+    // mostrar los productos que ya estan en el carrito de caja
+    for (var j = 0; j < carritoCaja.length; j++) {
+        total = total + carritoCaja[j].precio;
+        cont.innerHTML += '<p style="color: green;">' + carritoCaja[j].nombre + ' - $' + carritoCaja[j].precio
+            + ' <button onclick="quitarCaja(' + j + ')" style="background: red;">X</button></p>';
+    }
+
+    document.getElementById("totalCaja").textContent = total.toFixed(2);
+
+    // historial de ventas
+    historial.innerHTML = "";
+
+for(var k=0;k<historialCaja.length;k++){
+
+    historial.innerHTML += "<li>"
+        + "<strong>"+historialCaja[k].fecha+"</strong><br>"
+        + historialCaja[k].productos.join(", ")
+        + " | Total: $" + historialCaja[k].total.toFixed(2)
+        + "</li>";
+}
+    // simulacion de pedido
+    pedidoLista.innerHTML = "";
+    var totalPedido = 0;
+    for (var m = 0; m < carritoCaja.length; m++) {
+        pedidoLista.innerHTML += '<li>' + carritoCaja[m].nombre + ' - $' + carritoCaja[m].precio + '</li>';
+        totalPedido = totalPedido + carritoCaja[m].precio;
+    }
+    document.getElementById("totalPedido").textContent = totalPedido.toFixed(2);
+
+}
+
+function agregarCaja(id) {
+
+    var producto = null;
+
+    for (var i = 0; i < productos.length; i++) {
+        if (productos[i].id === id) {
+            producto = productos[i];
+        }
+    }
+
+    if (producto != null && producto.stock > 0) {
+        producto.stock--;
+        carritoCaja.push(producto);
+        guardarDatos();
+        actualizarCaja();
+    }
+
+}
+
+function quitarCaja(index) {
+
+    var producto = carritoCaja[index];
+    producto.stock++;
+
+    carritoCaja.splice(index, 1);
+    actualizarCaja();
+
+}
+function emitirRecibo(){
+
+    if(carritoCaja.length === 0){
+        return;
+    }
+
+    document.getElementById("mensajeCaja").textContent =
+        "Recibo Emitido ¡Gracias por su compra!";
+
+    var compra = {
+        fecha: new Date().toLocaleString(),
+        productos: [],
+        total: 0
+    };
+
+    for(var i=0;i<carritoCaja.length;i++){
+        compra.productos.push(carritoCaja[i].nombre);
+        compra.total += carritoCaja[i].precio;
+    }
+
+    historialCaja.push(compra);
+
+    guardarDatos();
+
+    carritoCaja = [];
+
+    actualizarCaja();
+}
+
+// ========================
+// FUNCIONES DEL ADMIN
+// ========================
+
+function mostrarAdmin() {
+
+    var lista = document.getElementById("listaAdmin");
+    lista.innerHTML = "";
+
+    for (var i = 0; i < productos.length; i++) {
+
+        var p = productos[i];
+
+        lista.innerHTML += '<li>'
+            + '<strong>' + p.nombre + '</strong> | Precio: $' + p.precio + ' | Stock: ' + p.stock
+            + '<br><br>'
+            + '<img src="' + p.imagen + '" width="120">'
+            + '<br><br>'
+            + 'Nuevo Precio: <input type="number" id="precio' + p.id + '">'
+            + '<button onclick="modificarPrecio(' + p.id + ')">Actualizar Precio</button>'
+            + '<br><br>'
+            + 'Nuevo Stock: <input type="number" id="stock' + p.id + '">'
+            + '<button onclick="actualizarStock(' + p.id + ')">Actualizar Stock</button>'
+            + '<br><br>'
+            + '<button onclick="eliminarProducto(' + p.id + ')" style="background: red;">Eliminar Producto</button>'
+            + '<hr></li>';
+    }
+
+}
+
+function modificarPrecio(id) {
+
+    var input = document.getElementById("precio" + id);
+    var nuevoPrecio = parseFloat(input.value);
+    var producto = null;
+
+    for (var i = 0; i < productos.length; i++) {
+        if (productos[i].id === id) {
+            producto = productos[i];
+        }
+    }
+
+    if (nuevoPrecio > 0 && producto != null) {
+        producto.precio = nuevoPrecio;
+        guardarDatos();
+        mostrarAdmin();
+        mostrarCatalogo();
+        actualizarCaja();
+    }
+
+}
+
+function actualizarStock(id) {
+
+    var input = document.getElementById("stock" + id);
+    var nuevoStock = parseInt(input.value);
+    var producto = null;
+
+    for (var i = 0; i < productos.length; i++) {
+        if (productos[i].id === id) {
+            producto = productos[i];
+        }
+    }
+
+    if (nuevoStock >= 0 && producto != null) {
+        producto.stock = nuevoStock;
+        guardarDatos();
+        mostrarAdmin();
+        mostrarCatalogo();
+        actualizarCaja();
+    }
+
+}
+
+function eliminarProducto(id) {
+
+    var nuevaLista = [];
+
+    for (var i = 0; i < productos.length; i++) {
+        if (productos[i].id !== id) {
+            nuevaLista.push(productos[i]);
+        }
+    }
+
+    productos = nuevaLista;
+
+    mostrarAdmin();
+    mostrarCatalogo();
+    guardarDatos();
+    actualizarCaja();
+
+}
+
+// funcion para agregar un nuevo producto desde el admin
+function agregarProducto() {
+
+    var nombre = document.getElementById("nuevoNombre").value;
+    var precio = parseFloat(document.getElementById("nuevoPrecio").value);
+    var stock = parseInt(document.getElementById("nuevoStock").value);
+    var imagenInput = document.getElementById("nuevaImagen");
+    var mensaje = document.getElementById("mensajeAdmin");
+
+    if (nombre !== "" && precio > 0 && stock >= 0 && imagenInput.files.length > 0) {
+
+        var archivo = imagenInput.files[0];
+        var lector = new FileReader();
+
+        lector.onload = function(e) {
+            guardarDatos();
+
+            var nuevaImagen = e.target.result;
+
+            var nuevoProducto = {
+                id: productos.length + 1,
+                nombre: nombre,
+                precio: precio,
+                stock: stock,
+                imagen: nuevaImagen
+            };
+
+            productos.push(nuevoProducto);
+
+            mensaje.textContent = "Producto agregado correctamente";
+
+            mostrarAdmin();
+            mostrarCatalogo();
+            actualizarCaja();
+
+        };
+
+        lector.readAsDataURL(archivo);
+
+    } else {
+        mensaje.textContent = "Complete todos los campos";
+    }
+
+}
+
+</script>
+
+</body>
+</html>
